@@ -1,0 +1,674 @@
+<!DOCTYPE html>
+<html lang="zh-Hant-TW">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>代購清單產生器</title>
+    <style>
+        :root {
+            --primary: #4f46e5;
+            --primary-hover: #4338ca;
+            --danger: #ef4444;
+            --danger-hover: #dc2626;
+            --gray-100: #f3f4f6;
+            --gray-200: #e5e7eb;
+            --gray-700: #374151;
+            --gray-800: #1f2937;
+        }
+
+        * {
+            box-sizing: border-box;
+            font-family: 'Segoe UI', 'Microsoft JhengHei', sans-serif;
+        }
+
+        body {
+            background-color: var(--gray-100);
+            color: var(--gray-800);
+            margin: 0;
+            padding: 20px;
+            min-height: 100vh;
+        }
+
+        .container {
+            max-width: 900px;
+            margin: 0 auto;
+            background: white;
+            border-radius: 12px;
+            box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.1);
+            padding: 30px;
+        }
+
+        header {
+            text-align: center;
+            margin-bottom: 30px;
+            border-bottom: 2px solid var(--gray-100);
+            padding-bottom: 20px;
+        }
+
+        h1 {
+            margin: 0;
+            color: var(--primary);
+            font-size: 1.8rem;
+        }
+
+        .description {
+            color: var(--gray-700);
+            font-size: 0.9rem;
+            margin-top: 10px;
+        }
+
+        /* Input Grid */
+        .item-list {
+            display: flex;
+            flex-direction: column;
+            gap: 15px;
+        }
+
+        .item-row {
+            display: grid;
+            grid-template-columns: 1.5fr 2.5fr 1fr 1fr 0.6fr 40px;
+            gap: 10px;
+            background: var(--gray-100);
+            padding: 15px;
+            border-radius: 8px;
+            transition: all 0.2s;
+            border: 1px solid transparent;
+        }
+
+        .item-row:hover {
+            border-color: var(--gray-200);
+            box-shadow: 0 2px 4px rgba(0,0,0,0.05);
+        }
+
+        /* Responsive Label Headers */
+        .headers {
+            display: grid;
+            grid-template-columns: 1.5fr 2.5fr 1fr 1fr 0.6fr 40px;
+            gap: 10px;
+            margin-bottom: 10px;
+            font-weight: bold;
+            color: var(--gray-700);
+            font-size: 0.9rem;
+            padding: 0 15px;
+        }
+
+        .input-group {
+            display: flex;
+            flex-direction: column;
+        }
+
+        input {
+            padding: 10px;
+            border: 1px solid var(--gray-200);
+            border-radius: 6px;
+            font-size: 0.95rem;
+            outline: none;
+            transition: border-color 0.2s;
+            width: 100%;
+        }
+
+        input:focus {
+            border-color: var(--primary);
+            box-shadow: 0 0 0 3px rgba(79, 70, 229, 0.1);
+        }
+
+        /* Buttons */
+        .btn {
+            padding: 10px 20px;
+            border: none;
+            border-radius: 6px;
+            cursor: pointer;
+            font-weight: 600;
+            transition: background 0.2s;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            gap: 5px;
+        }
+
+        .btn-add {
+            background-color: white;
+            border: 2px dashed var(--gray-200);
+            color: var(--gray-700);
+            width: 100%;
+            margin-top: 15px;
+            padding: 15px;
+        }
+
+        .btn-add:hover {
+            border-color: var(--primary);
+            color: var(--primary);
+            background-color: #fcfcff;
+        }
+
+        .btn-delete {
+            background-color: white;
+            border: 1px solid var(--danger);
+            color: var(--danger);
+            width: 40px;
+            height: 40px;
+            padding: 0;
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+
+        .btn-delete:hover {
+            background-color: var(--danger);
+            color: white;
+        }
+
+        .action-area {
+            margin-top: 30px;
+            display: flex;
+            gap: 15px;
+            justify-content: flex-end;
+            padding-top: 20px;
+            border-top: 2px solid var(--gray-100);
+        }
+
+        .btn-primary {
+            background-color: var(--primary);
+            color: white;
+            font-size: 1.1rem;
+            padding: 12px 30px;
+        }
+
+        .btn-primary:hover {
+            background-color: var(--primary-hover);
+        }
+
+        .btn-secondary {
+            background-color: var(--gray-700);
+            color: white;
+        }
+
+        /* Result Area */
+        .result-area {
+            margin-top: 30px;
+            display: none; /* Hidden by default */
+        }
+
+        .result-area.active {
+            display: block;
+            animation: fadeIn 0.3s ease-in;
+        }
+
+        textarea {
+            width: 100%;
+            height: 250px;
+            padding: 15px;
+            border: 1px solid var(--gray-200);
+            border-radius: 8px;
+            font-family: 'Consolas', 'Monaco', monospace;
+            background-color: #f8fafc;
+            resize: vertical;
+            margin-bottom: 10px;
+            font-size: 1rem;
+            line-height: 1.5;
+        }
+
+        .loading-overlay {
+            position: fixed;
+            top: 0;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            background: rgba(255,255,255,0.8);
+            display: none;
+            justify-content: center;
+            align-items: center;
+            z-index: 1000;
+            font-weight: bold;
+            color: var(--primary);
+        }
+
+        /* Modal Styling */
+        .modal-overlay {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background-color: rgba(0, 0, 0, 0.6);
+            display: none; /* Hidden by default */
+            justify-content: center;
+            align-items: center;
+            z-index: 2000; /* Above loading overlay */
+        }
+
+        .modal-overlay.open {
+            display: flex;
+        }
+
+        .modal-content {
+            background: white;
+            padding: 30px;
+            border-radius: 10px;
+            width: 90%;
+            max-width: 500px;
+            box-shadow: 0 10px 25px rgba(0, 0, 0, 0.2);
+            animation: zoomIn 0.2s ease-out;
+        }
+
+        .modal-content h3 {
+            margin-top: 0;
+            color: var(--primary);
+            border-bottom: 1px solid var(--gray-200);
+            padding-bottom: 15px;
+            margin-bottom: 20px;
+        }
+
+        .modal-input-group {
+            margin-bottom: 20px;
+        }
+
+        .modal-input-group label {
+            display: block;
+            font-weight: 600;
+            margin-bottom: 5px;
+            color: var(--gray-700);
+        }
+
+        .modal-content input, .modal-content textarea {
+            width: 100%;
+            padding: 10px;
+            border: 1px solid var(--gray-200);
+            border-radius: 6px;
+            font-size: 1rem;
+            outline: none;
+            transition: border-color 0.2s;
+        }
+
+        .modal-content input:focus, .modal-content textarea:focus {
+            border-color: var(--primary);
+            box-shadow: 0 0 0 3px rgba(79, 70, 229, 0.1);
+        }
+
+        .modal-actions {
+            display: flex;
+            justify-content: flex-end;
+            gap: 10px;
+            margin-top: 30px;
+        }
+
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(10px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        @keyframes zoomIn {
+            from { transform: scale(0.9); opacity: 0; }
+            to { transform: scale(1); opacity: 1; }
+        }
+
+        /* Mobile Responsive */
+        @media (max-width: 768px) {
+            .headers {
+                display: none; /* Hide headers on mobile */
+            }
+            
+            .item-row {
+                grid-template-columns: 1fr; /* Stack vertically */
+                gap: 15px;
+                position: relative;
+                padding-top: 35px; /* Space for delete button */
+            }
+
+            .btn-delete {
+                position: absolute;
+                top: 10px;
+                right: 10px;
+                width: 30px;
+                height: 30px;
+            }
+
+            .item-row input::placeholder {
+                /* Make placeholder more descriptive on mobile since headers are gone */
+                color: #9ca3af; 
+            }
+        }
+    </style>
+</head>
+<body>
+
+    <div class="container">
+        <header>
+            <h1>📦 代購清單產生器</h1>
+            <div class="description">輸入商品資訊，自動整理格式並嘗試縮短網址。</div>
+        </header>
+
+        <!-- Headers (Desktop only) -->
+        <div class="headers">
+            <div>商品名稱</div>
+            <div>購買網址</div>
+            <div>款式</div>
+            <div>規格 (顏色/尺寸)</div>
+            <div>數量</div>
+            <div></div>
+        </div>
+
+        <!-- Dynamic List -->
+        <div id="itemList" class="item-list">
+            <!-- Items will be injected here via JS -->
+        </div>
+
+        <!-- Add Button -->
+        <button class="btn btn-add" onclick="addItem()">
+            + 新增商品欄位
+        </button>
+
+        <!-- Actions -->
+        <div class="action-area">
+            <button class="btn btn-secondary" onclick="resetForm()">清空重填</button>
+            <button class="btn btn-primary" onclick="generateList()">✨ 產生代購清單</button>
+        </div>
+
+        <!-- Output Area -->
+        <div id="resultArea" class="result-area">
+            <h3>📝 整理結果</h3>
+            <textarea id="output" readonly></textarea>
+            <button class="btn btn-primary" onclick="copyToClipboard()">📋 複製到剪貼簿</button>
+            <span id="copyMsg" style="margin-left: 10px; color: green; display: none;">已複製！</span>
+        </div>
+    </div>
+
+    <div id="loading" class="loading-overlay">
+        處理中，正在清理與縮短網址...
+    </div>
+
+    <!-- Modal Structure for additional info (New) -->
+    <div id="infoModal" class="modal-overlay">
+        <div class="modal-content">
+            <h3>填寫清單附加資訊</h3>
+            <div class="modal-input-group">
+                <label for="invoiceTitle">發票名稱 (選填)</label>
+                <input type="text" id="invoiceTitle" placeholder="例：XYZ 股份有限公司">
+            </div>
+            <div class="modal-input-group">
+                <label for="remarks">備註說明 (選填)</label>
+                <textarea id="remarks" rows="4" placeholder="例：請協助檢查包裝是否有破損，並於下週二前寄出。"></textarea>
+            </div>
+            <div class="modal-actions">
+                <button class="btn btn-secondary" onclick="hideModal()">取消</button>
+                <button class="btn btn-primary" id="confirmGenerate">確認產生清單</button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // 初始化：頁面載入時加入第一列
+        document.addEventListener('DOMContentLoaded', () => {
+            addItem();
+
+            // 新增事件監聽器給 Modal 的確認按鈕
+            const confirmButton = document.getElementById('confirmGenerate');
+            confirmButton.addEventListener('click', () => {
+                const invoiceTitle = document.getElementById('invoiceTitle').value.trim();
+                const remarks = document.getElementById('remarks').value.trim();
+                generateFinalList(invoiceTitle, remarks);
+            });
+        });
+
+        // 新增商品欄位
+        function addItem() {
+            const container = document.getElementById('itemList');
+            const id = Date.now(); // Unique ID for the row
+            
+            const row = document.createElement('div');
+            row.className = 'item-row';
+            row.id = `row-${id}`;
+            row.innerHTML = `
+                <div class="input-group">
+                    <input type="text" class="input-name" placeholder="例：Nike 慢跑鞋">
+                </div>
+                <div class="input-group">
+                    <input type="url" class="input-url" placeholder="https://...">
+                </div>
+                <div class="input-group">
+                    <input type="text" class="input-style" placeholder="款式 (例:A款)">
+                </div>
+                <div class="input-group">
+                    <input type="text" class="input-spec" placeholder="白/US9">
+                </div>
+                <div class="input-group">
+                    <input type="number" class="input-qty" value="1" min="1">
+                </div>
+                <button class="btn btn-delete" onclick="removeItem('${id}')" title="刪除此項">×</button>
+            `;
+            container.appendChild(row);
+        }
+
+        // 移除欄位
+        function removeItem(id) {
+            const rows = document.getElementsByClassName('item-row');
+            const row = document.getElementById(`row-${id}`);
+
+            if (rows.length <= 1) {
+                // 如果只剩一列，清空內容而不刪除 DOM
+                if (row) {
+                    const inputs = row.querySelectorAll('input');
+                    inputs.forEach(input => {
+                        if (input.type === 'number') {
+                            input.value = '1';
+                        } else {
+                            input.value = '';
+                        }
+                        // 重置驗證錯誤的紅框
+                        input.style.borderColor = '';
+                    });
+                }
+                return;
+            }
+            
+            // 超過一列時，正常刪除
+            if (row) {
+                row.remove();
+            }
+        }
+
+        // 清空表單
+        function resetForm() {
+            // 注意：我們不能使用原生的 confirm()，因為它在嵌入式環境中可能無法正常顯示。
+            // 由於這是簡單工具，暫時保留 alert 作為替代，但專業應用應使用自定義 Modal。
+            if(confirm('確定要清空所有內容嗎？')) {
+                document.getElementById('itemList').innerHTML = '';
+                document.getElementById('resultArea').classList.remove('active');
+                addItem();
+            }
+        }
+        
+        // 隱藏模態視窗
+        function hideModal() {
+            document.getElementById('infoModal').classList.remove('open');
+        }
+
+        // 網址處理核心邏輯
+        async function processUrl(originalUrl) {
+            if (!originalUrl) return "";
+            
+            // 1. 基本清理：移除常見的追蹤參數 (utm_, fbclid, etc.)
+            let cleanUrl = originalUrl;
+            try {
+                const urlObj = new URL(originalUrl);
+                const params = new URLSearchParams(urlObj.search);
+                const keysToDelete = [];
+                
+                // 找出所有追蹤參數
+                for (const key of params.keys()) {
+                    if (key.startsWith('utm_') || key === 'fbclid' || key === 'gclid' || key === 'ref') {
+                        keysToDelete.push(key);
+                    }
+                }
+                keysToDelete.forEach(key => params.delete(key));
+                
+                urlObj.search = params.toString();
+                cleanUrl = urlObj.toString();
+            } catch (e) {
+                // 如果網址格式錯誤，就保持原樣
+                return originalUrl;
+            }
+
+            // 2. 嘗試呼叫 TinyURL API (注意：在純靜態檔中可能會因 CORS 失敗，我們會捕捉錯誤並回傳清理後的網址)
+            try {
+                // 使用 fetch 呼叫 TinyURL API
+                const response = await fetch(`https://tinyurl.com/api-create.php?url=${encodeURIComponent(cleanUrl)}`);
+                if (response.ok) {
+                    const shortUrl = await response.text();
+                    return shortUrl;
+                }
+            } catch (e) {
+                console.log("縮網址 API 呼叫受限 (CORS)，使用清理後的乾淨網址替代。");
+            }
+
+            return cleanUrl;
+        }
+
+        // 產生清單 (負責驗證並開啟 Modal) (Optimized Validation)
+        function generateList() {
+            const rows = document.querySelectorAll('.item-row');
+            let isValid = true;
+            let hasItem = false;
+
+            // 1. 驗證商品名稱與購買網址
+            rows.forEach((row) => {
+                const nameInput = row.querySelector('.input-name');
+                const urlInput = row.querySelector('.input-url');
+                const styleInput = row.querySelector('.input-style');
+                const specInput = row.querySelector('.input-spec');
+
+                const name = nameInput.value.trim();
+                const url = urlInput.value.trim();
+                const style = styleInput.value.trim();
+                const spec = specInput.value.trim();
+                
+                // 重置樣式
+                nameInput.style.borderColor = '#e5e7eb';
+                urlInput.style.borderColor = '#e5e7eb';
+
+                // 檢查意圖：只要 Name, URL, Style, 或 Spec 其中一個非空，就視為要提交的項目
+                // 必須滿足「商品名稱」與「購買網址」都填寫的要求。
+                if (name !== '' || url !== '' || style !== '' || spec !== '') {
+                    
+                    // 只要有 Name，就視為清單中有項目
+                    if (name !== '') {
+                        hasItem = true;
+                    }
+
+                    // 嚴格檢查：只要有輸入意圖，Name 和 URL 必須同時填寫 (否則標紅)
+                    if (name === '') {
+                        isValid = false;
+                        nameInput.style.borderColor = '#ef4444';
+                    }
+                    if (url === '') {
+                        isValid = false;
+                        urlInput.style.borderColor = '#ef4444';
+                    }
+                }
+            });
+
+            if (!hasItem) {
+                // 如果所有列都沒有填寫商品名稱
+                alert("請至少填寫一項商品的名稱！");
+                return;
+            }
+            
+            if (!isValid) {
+                // 如果有任一列的商品名稱或購買網址未填寫完整 (包含有填寫Style/Spec但沒填Name/URL的情況)
+                alert("請檢查紅框欄位：您必須同時填寫「商品名稱」與「購買網址」才能產生清單！");
+                return;
+            }
+
+            // 2. 驗證通過，顯示附加資訊模態視窗
+            document.getElementById('infoModal').classList.add('open');
+        }
+
+        // 產生最終清單 (處理網址與格式化輸出)
+        async function generateFinalList(invoiceTitle, remarks) {
+            hideModal(); // 隱藏視窗
+            
+            const rows = document.querySelectorAll('.item-row');
+            const items = [];
+            
+            // 收集所有商品資料 (只處理有填寫名稱的項目)
+            rows.forEach((row) => {
+                const name = row.querySelector('.input-name').value.trim();
+                const url = row.querySelector('.input-url').value.trim();
+                const style = row.querySelector('.input-style').value.trim();
+                const spec = row.querySelector('.input-spec').value.trim();
+                const qty = row.querySelector('.input-qty').value.trim();
+                
+                if (name) { // 只處理有填寫名稱的項目 (因為前面已驗證過，有名稱就有網址)
+                    items.push({ name, url, style, spec, qty });
+                }
+            });
+            
+            if (items.length === 0) return;
+
+            // 顯示 Loading
+            document.getElementById('loading').style.display = 'flex';
+
+            // 2. 處理網址 (非同步)
+            const processedItems = await Promise.all(items.map(async (item) => {
+                const finalUrl = await processUrl(item.url);
+                return { ...item, finalUrl };
+            }));
+
+            // 3. 格式化輸出
+            const date = new Date().toLocaleDateString();
+            let outputText = `【代購清單】建立日期：${date}\n`;
+            outputText += `------------------------------\n`;
+            
+            // 處理發票名稱與備註
+            if (invoiceTitle || remarks) {
+                outputText += `[ 附加資訊 ]\n`;
+                if (invoiceTitle) {
+                    outputText += `發票名稱：${invoiceTitle}\n`;
+                }
+                if (remarks) {
+                    outputText += `備註說明：\n${remarks}\n`;
+                }
+                outputText += `------------------------------\n`;
+            }
+
+
+            // 處理商品清單
+            processedItems.forEach((item, index) => {
+                outputText += `\n第 ${index + 1} 項：${item.name}\n`;
+                if (item.style) outputText += `款式：${item.style}\n`;
+                if (item.spec) outputText += `規格：${item.spec}\n`;
+                outputText += `數量：${item.qty}\n`;
+                if (item.finalUrl) outputText += `網址：${item.finalUrl}\n`;
+            });
+
+            outputText += `\n------------------------------\n`;
+            outputText += `總共 ${processedItems.length} 項商品`;
+
+            // 4. 顯示結果
+            document.getElementById('loading').style.display = 'none';
+            const resultArea = document.getElementById('resultArea');
+            const textArea = document.getElementById('output');
+            
+            textArea.value = outputText;
+            resultArea.classList.add('active');
+            
+            // 自動捲動到結果區
+            resultArea.scrollIntoView({ behavior: 'smooth' });
+        }
+
+        // 複製到剪貼簿
+        function copyToClipboard() {
+            const textArea = document.getElementById('output');
+            textArea.select();
+            document.execCommand('copy');
+            
+            const msg = document.getElementById('copyMsg');
+            msg.style.display = 'inline';
+            setTimeout(() => {
+                msg.style.display = 'none';
+            }, 2000);
+        }
+    </script>
+</body>
+</html>
